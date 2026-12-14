@@ -37,6 +37,7 @@ Some networks block this connection, including ones that reset encrypted (ECH) c
 | `js/ai.js` | Computer opponent |
 | `js/online.js` | Online play |
 | `js/ui.js` | Board, controls, game flow |
+| `assets/` | Woodcut artwork and animations; `sprites/` holds move strips cut from the GIFs |
 | `js/i18n.js` | English and Russian text |
 
 Tests: `node --test`

@@ -8,6 +8,11 @@
   const ROOM = 'wolves-goat-room';   // the room this tab hosts
   const TOKEN = 'wolves-goat-token'; // who this tab is, when it joins a room
   const PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  const MOTION = {
+    goat: { frames: 14, ms: 700, clip: 'goat-bound', clipMs: 1700 },
+    wolf: { frames: 14, ms: 850, clip: 'wolf-stalk', clipMs: 4800 },
+  };
+  const stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
   const PEERJS_HASH = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
   const CHOICES = {
     mode: ['ai', 'two'], side: ['goat', 'wolves'],
@@ -29,6 +34,8 @@
   let selected = null;
   let aiTimer = null;
   let boardFlipped = null;
+  let finaleKey = null;
+  let finaleTimer = null;
 
   /* Online play. `net` mirrors the session: { role, code, status, side, first, actions }. */
   let online = false;
@@ -99,7 +106,7 @@
       const i = free.findIndex(test);
       return i < 0 ? null : free.splice(i, 1)[0];
     };
-    // First keep the pieces that stayed put, then slide the ones that moved.
+    // First keep the pieces that stayed put, then move the others.
     const placed = wanted.map((w) => ({
       ...w, el: take((e) => e.dataset.kind === w.kind && Number(e.dataset.sq) === w.sq),
     }));
@@ -112,17 +119,62 @@
     free.forEach((e) => e.remove());
 
     for (const p of placed) {
+      const [col, row] = toScreen(R.fileOf(p.sq), R.rankOf(p.sq));
+      const place = `translate(${col * 100}%, ${row * 100}%)`;
       if (!p.el) {
         p.el = document.createElement('div');
-        p.el.className = 'piece';
+        p.el.className = `piece ${p.kind}`;
         p.el.dataset.kind = p.kind;
-        p.el.innerHTML = `<svg viewBox="0 0 100 100"><use href="#${p.kind}"/></svg>`;
+        p.el.innerHTML = '<img class="still" alt=""><i class="motion"></i>';
         layer.appendChild(p.el);
+        face(p.el, col < 4 ? 'right' : 'left'); // look towards the middle
+      } else if (Number(p.el.dataset.sq) !== p.sq) {
+        const before = toScreen(R.fileOf(Number(p.el.dataset.sq)), R.rankOf(Number(p.el.dataset.sq)));
+        if (col !== before[0]) face(p.el, col > before[0] ? 'right' : 'left');
+        animateMove(p.el);
       }
       p.el.dataset.sq = p.sq;
-      const [col, row] = toScreen(R.fileOf(p.sq), R.rankOf(p.sq));
-      p.el.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
+      p.el.style.transform = place;
     }
+  }
+
+  function face(el, direction) {
+    el.dataset.face = direction;
+    el.querySelector('.still').src = `assets/pieces/${el.dataset.kind}-${direction}.svg`;
+  }
+
+  /** Plays the goat's bound or the wolf's stalk while the piece slides to its square. */
+  function animateMove(el) {
+    if (stillness.matches) return;
+    const motion = el.querySelector('.motion');
+    const { frames, ms } = MOTION[el.dataset.kind];
+    motion.getAnimations().forEach((a) => a.cancel());
+    motion.style.backgroundImage = `url(assets/sprites/${el.dataset.kind}-${el.dataset.face}.png)`;
+    motion.style.backgroundSize = `${frames * 100}% 100%`;
+    el.classList.add('moving');
+    const run = motion.animate(
+      [{ backgroundPositionX: '0%' }, { backgroundPositionX: '100%' }],
+      { duration: ms, easing: `steps(${frames}, jump-none)` });
+    run.onfinish = () => el.classList.remove('moving');
+  }
+
+  /** The winner's full animation crosses the board once, after the last move lands. */
+  function renderFinale(state) {
+    const end = R.outcome(state);
+    const key = end ? `${past.length}-${end.winner}` : null;
+    if (key === finaleKey) return;
+    finaleKey = key;
+    clearTimeout(finaleTimer);
+    const img = $('finale');
+    img.hidden = true;
+    if (!end || stillness.matches) return;
+    const { clip, clipMs } = MOTION[end.winner === 'goat' ? 'goat' : 'wolf'];
+    finaleTimer = setTimeout(() => {
+      // a fresh address makes a play-once GIF start from its first frame
+      img.src = `assets/animations/${clip}-right.gif?play=${past.length}-${Date.now()}`;
+      img.hidden = false;
+      finaleTimer = setTimeout(() => { img.hidden = true; }, clipMs);
+    }, 900);
   }
 
   function targetsFor(state) {
@@ -171,6 +223,7 @@
     }
 
     renderPieces(state, move);
+    renderFinale(state);
 
     // The goat wins by crossing the dashed line into the rearmost wolf's row.
     const line = $('line');
@@ -276,7 +329,7 @@
       act(state.goat === null
         ? { from: null, to: window.AI.chooseStart(state, settings.level) }
         : window.AI.chooseMove(state, settings.level));
-    }, 450);
+    }, 950); // long enough for the previous move to finish
   }
 
   function onSquare(sq) {
