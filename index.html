@@ -26,7 +26,6 @@
             <div id="squares" class="squares"></div>
             <div id="line" class="packline" hidden></div>
             <div id="pieces" class="pieces" aria-hidden="true"></div>
-            <img id="finale" class="finale" alt="" hidden>
           </div>
         </div>
       </section>
@@ -77,6 +76,20 @@
           <p id="level-note" class="note"></p>
         </fieldset>
 
+        <section class="stats">
+          <h2 data-t="session">This session</h2>
+          <p id="stats-empty" class="note" data-t="statsEmpty"></p>
+          <div id="stats-body" hidden>
+            <p class="score">
+              <span data-t="goat1">Goat</span> <b id="score-goat"></b>
+              <i>:</i>
+              <b id="score-wolves"></b> <span data-t="wolves1">Wolves</span>
+            </p>
+            <div id="marks" class="marks"></div>
+            <ul id="stat-lines"></ul>
+          </div>
+        </section>
+
         <details>
           <summary data-t="rulesTitle">How to play</summary>
           <ul id="rules"></ul>
@@ -90,11 +103,24 @@
     </div>
   </main>
 
+  <dialog id="victory" class="victory" aria-labelledby="victory-title" aria-describedby="victory-reason">
+    <div id="stage" class="stage" aria-hidden="true"></div>
+    <h2 id="victory-title"></h2>
+    <p id="victory-reason"></p>
+    <p id="victory-score" class="note"></p>
+    <div class="actions">
+      <button type="button" id="again" class="primary" data-t="newGame" autofocus>New game</button>
+      <button type="button" id="see-board" data-t="seeBoard">See the board</button>
+    </div>
+  </dialog>
+
   <script src="js/rules.js"></script>
   <script src="js/match.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/online.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/victory.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>

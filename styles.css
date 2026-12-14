@@ -83,14 +83,11 @@ button.square:focus-visible { outline: 3px dashed #fff5d6; outline-offset: -5px;
 .still { height: 138%; }
 /* The strips have 30% headroom above the drawing for the leap. */
 .motion { height: 179.4%; visibility: hidden; }
-.moving .still { visibility: hidden; }
-.moving .motion { visibility: visible; }
+.moving > .still { visibility: hidden; }
+.moving > .motion { visibility: visible; }
 /* A pale rim keeps the dark wolf readable on the moss squares. */
 .piece.wolf > * { filter: drop-shadow(0 0 1.5px rgb(232 214 175 / 90%)); }
 .piece.goat > * { filter: drop-shadow(0 2px 1px rgb(30 28 18 / 45%)); }
-
-.finale { position: absolute; left: 0; top: 25%; width: 100%; pointer-events: none; z-index: 2;
-  filter: drop-shadow(0 0 3px var(--cream)) drop-shadow(0 4px 3px rgb(30 28 18 / 40%)); }
 
 /* The line the goat must reach: level with the rearmost wolf. */
 .packline {
@@ -144,6 +141,64 @@ details ul { margin: 8px 0 0; padding-left: 18px; }
 .log ol { margin: 0; padding-left: 28px; max-height: 190px; overflow-y: auto; font-variant-numeric: tabular-nums; }
 .log li span { display: inline-block; min-width: 92px; }
 
+/* Session score */
+.stats { border-top: 1px solid var(--line); padding-top: 12px; }
+.stats h2 { margin: 0 0 6px; font: 400 1.05rem var(--display); }
+.stats .note { margin: 0; }
+.score { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 0; }
+.score b { font: 400 2.4rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.score i { font: 400 1.6rem var(--display); color: var(--secondary); }
+.score span { flex: 1; color: var(--secondary); }
+.score span:first-child { text-align: right; }
+.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin: 6px 0; }
+.marks img { width: 36px; height: 36px; margin: -4px 0; }
+.stats ul { margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--secondary); }
+
+/* Result popup */
+.victory {
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0 0 18px;
+  border: 8px solid var(--frame); border-radius: 2px; outline: 1px solid var(--ink);
+  background: var(--paper); color: var(--ink); text-align: center; overflow: auto;
+}
+.victory[open] { animation: arrive 320ms cubic-bezier(.2, 1.3, .4, 1); }
+.victory::backdrop { background: rgb(38 38 31 / 62%); }
+.victory h2 { margin: 14px 16px 2px; font: 400 clamp(1.5rem, 6vw, 2.1rem)/1.15 var(--display); }
+.victory[data-winner='wolves'] h2 { color: var(--red); }
+.victory p { margin: 0 16px; }
+.victory .note { margin-top: 4px; }
+.victory .actions { margin: 16px 16px 0; }
+
+.stage {
+  position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+  border-bottom: 1px solid var(--ink);
+  background: linear-gradient(var(--cream) 58%, var(--tile) 58%);
+}
+.actor {
+  position: absolute; width: calc(34% * var(--size, 1)); aspect-ratio: 1; translate: 0 0;
+  margin-left: calc(-17% * var(--size, 1));
+}
+.actor > .still, .actor > .motion { left: 0; bottom: 0; width: 100%; }
+.actor > .still { height: 100%; }
+.actor > .motion { height: 130%; background-size: 1400% 100%; }
+.actor.wolf > * { filter: drop-shadow(0 0 1.5px rgb(232 214 175 / 90%)); }
+.actor.goat > * { filter: drop-shadow(0 3px 2px rgb(30 28 18 / 45%)); }
+.stage-line {
+  position: absolute; top: 46%; bottom: 0; left: 58%;
+  border-left: 4px dashed var(--red); transform: skewX(-14deg);
+}
+.leaf {
+  position: absolute; top: -12px; width: 9px; height: 9px; z-index: 200;
+  border-radius: 0 100%; background: var(--red);
+  animation: fall linear infinite both;
+}
+.leaf:nth-of-type(3n) { background: var(--tile); }
+.leaf:nth-of-type(3n+1) { background: #b98f3e; }
+@keyframes fall {
+  from { top: -12px; translate: 0 0; rotate: 0deg; }
+  to { top: 102%; translate: 28px 0; rotate: 540deg; }
+}
+@keyframes arrive { from { opacity: 0; scale: .85; } }
+
 @media (max-width: 760px) {
   main { padding: 14px 12px 32px; }
   .table { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -153,4 +208,5 @@ details ul { margin: 8px 0 0; padding-left: 18px; }
 
 @media (prefers-reduced-motion: reduce) {
   .piece, .packline { transition: none; }
+  .victory[open] { animation: none; }
 }

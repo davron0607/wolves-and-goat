@@ -3,14 +3,16 @@
 
   const R = window.Rules;
   const M = window.Match;
+  const S = window.Stats;
   const $ = (id) => document.getElementById(id);
   const STORE = 'wolves-goat-settings';
   const ROOM = 'wolves-goat-room';   // the room this tab hosts
   const TOKEN = 'wolves-goat-token'; // who this tab is, when it joins a room
+  const TALLY = 'wolves-goat-stats'; // results of this tab's session
   const PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const MOTION = {
-    goat: { frames: 14, ms: 700, clip: 'goat-bound', clipMs: 1700 },
-    wolf: { frames: 14, ms: 850, clip: 'wolf-stalk', clipMs: 4800 },
+    goat: { frames: 14, ms: 700 },
+    wolf: { frames: 14, ms: 850 },
   };
   const stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
   const PEERJS_HASH = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -158,23 +160,76 @@
     run.onfinish = () => el.classList.remove('moving');
   }
 
-  /** The winner's full animation crosses the board once, after the last move lands. */
-  function renderFinale(state) {
+  /** Opens the result popup once the last move has landed. */
+  function renderFinale(state, t) {
     const end = R.outcome(state);
-    const key = end ? `${past.length}-${end.winner}` : null;
+    const key = end ? `${past.length}-${end.reason}` : null;
+    const popup = $('victory');
+    // Online, the guest can only restart while connected.
+    $('again').disabled = online && !(net && (net.role === 'host' || net.status === 'connected'));
     if (key === finaleKey) return;
     finaleKey = key;
     clearTimeout(finaleTimer);
-    const img = $('finale');
-    img.hidden = true;
-    if (!end || stillness.matches) return;
-    const { clip, clipMs } = MOTION[end.winner === 'goat' ? 'goat' : 'wolf'];
+    if (popup.open) popup.close();
+    window.Victory.clear();
+    if (!end) return;
     finaleTimer = setTimeout(() => {
-      // a fresh address makes a play-once GIF start from its first frame
-      img.src = `assets/animations/${clip}-right.gif?play=${past.length}-${Date.now()}`;
-      img.hidden = false;
-      finaleTimer = setTimeout(() => { img.hidden = true; }, clipMs);
+      const text = window.I18N[settings.lang];
+      $('victory-title').textContent = text['pop_' + end.reason];
+      $('victory-reason').textContent = text['win_' + end.reason];
+      popup.dataset.winner = end.winner;
+      popup.showModal();
+      window.Victory.play($('stage'), end.reason, stillness.matches);
     }, 900);
+  }
+
+  /* ---- session statistics ---- */
+
+  let tally = { games: [], counted: false }; // counted: this game is already in the list
+  const savedTally = tabStore(TALLY);
+  if (savedTally) tally = { games: S.clean(savedTally.games), counted: !!savedTally.counted };
+
+  /** Adds a finished game to the session, once: a take-back does not rewrite the result. */
+  function recordResult(state) {
+    const end = R.outcome(state);
+    const connected = online && !!net && net.status === 'connected';
+    if (!end) {
+      // Online there is no undo, so an unfinished game is always a new one.
+      if (!connected || !tally.counted) return;
+      tally.counted = false;
+    } else {
+      if (tally.counted) return;
+      const side = online ? mySide() : settings.mode === 'ai' ? settings.side : null;
+      if (online && !side) return;
+      const moves = past.filter((entry) => entry.move).length;
+      tally = { games: S.add(tally.games, { winner: end.winner, side, moves }), counted: true };
+    }
+    tabStore(TALLY, tally);
+  }
+
+  function renderStats(t) {
+    const sum = S.summarize(tally.games);
+    const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    $('stats-empty').hidden = sum.games > 0;
+    $('stats-body').hidden = sum.games === 0;
+    $('score-goat').textContent = sum.goat;
+    $('score-wolves').textContent = sum.wolves;
+
+    const marks = $('marks');
+    marks.textContent = '';
+    for (const { winner } of tally.games.slice(-24)) {
+      const img = marks.appendChild(document.createElement('img'));
+      img.src = `assets/pieces/${winner === 'goat' ? 'goat' : 'wolf'}-right.svg`;
+      img.alt = winner === 'goat' ? t.goat1 : t.wolves1;
+    }
+
+    const lines = [fill(t.statGames, sum), fill(t.statLength, sum)];
+    if (sum.won + sum.lost) lines.splice(1, 0, fill(t.statYou, sum));
+    $('stat-lines').textContent = '';
+    for (const line of lines) {
+      $('stat-lines').appendChild(document.createElement('li')).textContent = line;
+    }
+    $('victory-score').textContent = fill(t.statScore, sum);
   }
 
   function targetsFor(state) {
@@ -223,7 +278,9 @@
     }
 
     renderPieces(state, move);
-    renderFinale(state);
+    recordResult(state);
+    renderStats(t);
+    renderFinale(state, t);
 
     // The goat wins by crossing the dashed line into the rearmost wolf's row.
     const line = $('line');
@@ -378,6 +435,8 @@
     clearTimeout(aiTimer);
     past = M.start(settings.first);
     selected = null;
+    tally.counted = false;
+    tabStore(TALLY, tally);
     boardFlipped = null; // rebuild so that pieces do not slide back
     render();
     scheduleComputer();
@@ -534,6 +593,15 @@
   });
 
   $('new').addEventListener('click', newGame);
+  $('again').addEventListener('click', () => {
+    $('victory').close();
+    newGame();
+  });
+  $('see-board').addEventListener('click', () => $('victory').close());
+  $('victory').addEventListener('close', () => {
+    // the close event arrives late: the popup may already be showing a new result
+    if (!$('victory').open) window.Victory.clear();
+  });
   $('undo').addEventListener('click', undo);
   $('copy').addEventListener('click', copyLink);
   $('link').addEventListener('focus', () => $('link').select());

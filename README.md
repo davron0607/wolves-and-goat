@@ -4,13 +4,14 @@ A two-sided board game on the dark squares of an 8×8 board. One goat tries to g
 
 ## Play
 
-**Online:** https://davron0607.github.io/wolves-and-goat/
+**Online:** https://wolvesandgoat.uz/
 
 Or open `index.html` in a browser. No build step or install. Online play needs the published page.
 
 - Two players online with an invite link, two on one screen, or one against the computer.
 - Three computer strengths: Easy, Medium, Perfect.
 - English and Russian interface, move list, undo.
+- An animated result popup, and a score for the games played in the current browser tab.
 
 ## Rules
 
@@ -36,6 +37,8 @@ Some networks block this connection, including ones that reset encrypted (ECH) c
 | `js/match.js` | A game as a list of moves |
 | `js/ai.js` | Computer opponent |
 | `js/online.js` | Online play |
+| `js/stats.js` | Results of the session's games |
+| `js/victory.js` | Animated scenes in the result popup |
 | `js/ui.js` | Board, controls, game flow |
 | `assets/` | Woodcut artwork and animations; `sprites/` holds move strips cut from the GIFs |
 | `js/i18n.js` | English and Russian text |
