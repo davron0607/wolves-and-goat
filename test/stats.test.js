@@ -22,3 +22,14 @@ test('drops anything in storage that is not a result', () => {
   assert.deepStrictEqual(S.clean('junk'), []);
   assert.deepStrictEqual(S.clean([null, { winner: 'cat' }, good, { ...good, moves: -1 }]), [good]);
 });
+
+test('lays out everyone\'s totals by mode with a sum', () => {
+  const rows = require('../js/world.js').rows([
+    { mode: 'ai', level: 'easy', winner: 'goat', games: 3 },
+    { mode: 'ai', level: 'easy', winner: 'wolves', games: 2 },
+    { mode: 'online', level: '', winner: 'wolves', games: 4 },
+  ]);
+  assert.deepStrictEqual(rows.find((r) => r.key === 'easy'), { key: 'easy', games: 5, goat: 3, wolves: 2 });
+  assert.deepStrictEqual(rows.find((r) => r.key === 'two'), { key: 'two', games: 0, goat: 0, wolves: 0 });
+  assert.deepStrictEqual(rows.at(-1), { key: 'all', games: 9, goat: 3, wolves: 6 });
+});

@@ -1,0 +1,11 @@
+# Deploy with: npx wrangler deploy  (from this folder)
+name = "wolves-goat-stats"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "wolvesandgoat.uz/api/*", zone_name = "wolvesandgoat.uz" }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wolves-goat-stats"
+database_id = "TO_BE_FILLED_IN"

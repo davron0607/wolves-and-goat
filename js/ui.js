@@ -183,6 +183,50 @@
     }, 900);
   }
 
+  /* ---- everyone's games ---- */
+
+  let world = null; // the totals' rows, 'failed', or null while loading
+
+  function refreshWorld() {
+    window.World.load()
+      .then((totals) => { world = window.World.rows(totals); })
+      .catch(() => { world = 'failed'; })
+      .then(() => renderWorld(window.I18N[settings.lang]));
+  }
+
+  /** Adds the game just finished to everyone's totals. Online, only the host sends it. */
+  function shareResult() {
+    if (online && net.role !== 'host') {
+      setTimeout(refreshWorld, 2000); // once the host's report has arrived
+      return;
+    }
+    const placed = { from: null, to: past[1].state.goat };
+    window.World.report({
+      id: window.Online.makeCode(),
+      mode: online ? 'online' : settings.mode,
+      level: settings.level,
+      first: past[0].state.first,
+      actions: [placed, ...past.slice(2).map((entry) => entry.move)],
+    }).then(refreshWorld).catch(() => { /* not counted: the game goes on */ });
+  }
+
+  function renderWorld(t) {
+    const rows = Array.isArray(world) ? world : null;
+    $('world-note').textContent = rows ? t.worldNote : world ? t.worldFailed : t.worldLoading;
+    $('world-table').hidden = !rows;
+    if (!rows) return;
+    const body = $('world-rows');
+    body.textContent = '';
+    for (const row of rows) {
+      const line = body.appendChild(document.createElement('tr'));
+      line.appendChild(document.createElement('th')).textContent = t['row_' + row.key];
+      line.firstChild.scope = 'row';
+      for (const key of ['games', 'goat', 'wolves']) {
+        line.appendChild(document.createElement('td')).textContent = row[key].toLocaleString(settings.lang);
+      }
+    }
+  }
+
   /* ---- session statistics ---- */
 
   let tally = { games: [], counted: false }; // counted: this game is already in the list
@@ -203,6 +247,7 @@
       if (online && !side) return;
       const moves = past.filter((entry) => entry.move).length;
       tally = { games: S.add(tally.games, { winner: end.winner, side, moves }), counted: true };
+      shareResult();
     }
     tabStore(TALLY, tally);
   }
@@ -280,6 +325,7 @@
     renderPieces(state, move);
     recordResult(state);
     renderStats(t);
+    renderWorld(t);
     renderFinale(state, t);
 
     // The goat wins by crossing the dashed line into the rearmost wolf's row.
@@ -608,6 +654,7 @@
   window.addEventListener('pagehide', () => { if (session) session.goodbye(); });
 
   renderText();
+  refreshWorld();
   const invited = new URLSearchParams(location.search).get('room');
   if (invited && /^[a-z0-9]{6,20}$/.test(invited)) goOnline(invited);
   else newGame();

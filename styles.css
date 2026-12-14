@@ -154,6 +154,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; }
 .marks img { width: 36px; height: 36px; margin: -4px 0; }
 .stats ul { margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--secondary); }
 
+.stats table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: 4px 0 4px 8px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.stats thead th { color: var(--secondary); }
+.stats tbody th { padding-left: 0; text-align: left; }
+.stats tbody tr:last-child > * { border-bottom: 2px solid var(--ink); font-weight: 700; }
+.stats table + .note { margin-top: 6px; }
+
 /* Result popup */
 .victory {
   width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0 0 18px;
