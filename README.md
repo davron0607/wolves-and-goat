@@ -1,0 +1,42 @@
+# Wolves and the Goat / Волки и козёл
+
+A two-sided board game on the dark squares of an 8×8 board. One goat tries to get past four wolves.
+
+## Play
+
+**Online:** https://davron0607.github.io/wolves-and-goat/
+
+Or open `index.html` in a browser. No build step or install. Online play needs the published page.
+
+- Two players online with an invite link, two on one screen, or one against the computer.
+- Three computer strengths: Easy, Medium, Perfect.
+- English and Russian interface, move list, undo.
+
+## Rules
+
+- The wolves start on row 8. The goat picks a dark square on row 1 and moves first. A "First move" option lets the wolves start instead.
+- Every piece moves one square diagonally onto a free square. No jumping or capturing.
+- The goat moves forward and back; wolves only forward, one wolf per turn.
+- The goat wins by reaching row 8, or by getting level with the rearmost wolf (no wolf can catch it after that).
+- The wolves win when the goat has no move. If the wolves have no move, the goat wins.
+
+With perfect play the wolves always win, so a goat player cannot beat the Perfect level.
+
+## Online play
+
+Choose **Online**, then send the invite link to your opponent. The two browsers connect directly using [PeerJS](https://peerjs.com) and its free public server. The player who made the link must keep the page open.
+
+Some networks block this connection, including ones that reset encrypted (ECH) connections to Cloudflare, where the PeerJS server sits. If a game stays on "Connecting…", try another network.
+
+## Code
+
+| File | Purpose |
+| --- | --- |
+| `js/rules.js` | Board and rules |
+| `js/match.js` | A game as a list of moves |
+| `js/ai.js` | Computer opponent |
+| `js/online.js` | Online play |
+| `js/ui.js` | Board, controls, game flow |
+| `js/i18n.js` | English and Russian text |
+
+Tests: `node --test`
